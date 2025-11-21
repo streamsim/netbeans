@@ -1066,7 +1066,9 @@ public class NbModuleSuite {
                 "org.openide.filesystems.compat8",
                 "org.netbeans.core.startup",
                 "org.netbeans.core.startup.base",
-                "org.netbeans.libs.asm"));
+                "org.netbeans.libs.asm",
+                "org.netbeans.libs.jsvg",
+                "org.openide.util.ui.svg"));
         static void turnClassPathModules(File ud, ClassLoader loader) throws IOException {
             Enumeration<URL> en = loader.getResources("META-INF/MANIFEST.MF");
             while (en.hasMoreElements()) {
