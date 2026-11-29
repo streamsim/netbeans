@@ -109,6 +109,7 @@
                 <package>org.bouncycastle.jcajce.provider.asymmetric.frodokem</package>
                 <package>org.bouncycastle.jcajce.provider.asymmetric.gost</package>
                 <package>org.bouncycastle.jcajce.provider.asymmetric.ies</package>
+                <package>org.bouncycastle.jcajce.provider.asymmetric.lms</package>
                 <package>org.bouncycastle.jcajce.provider.asymmetric.mldsa</package>
                 <package>org.bouncycastle.jcajce.provider.asymmetric.mlkem</package>
                 <package>org.bouncycastle.jcajce.provider.asymmetric.rsa</package>
@@ -116,11 +117,16 @@
                 <package>org.bouncycastle.jcajce.provider.asymmetric.sm9</package>
                 <package>org.bouncycastle.jcajce.provider.asymmetric.util</package>
                 <package>org.bouncycastle.jcajce.provider.asymmetric.x509</package>
+                <package>org.bouncycastle.jcajce.provider.asymmetric.xmss</package>
+                <package>org.bouncycastle.jcajce.provider.asymmetric.xwing</package>
                 <package>org.bouncycastle.jcajce.provider.config</package>
                 <package>org.bouncycastle.jcajce.provider.digest</package>
                 <package>org.bouncycastle.jcajce.provider.drbg</package>
                 <package>org.bouncycastle.jcajce.provider.kdf</package>
                 <package>org.bouncycastle.jcajce.provider.kdf.hkdf</package>
+                <package>org.bouncycastle.jcajce.provider.kdf.kbkdf</package>
+                <package>org.bouncycastle.jcajce.provider.kdf.kmac</package>
+                <package>org.bouncycastle.jcajce.provider.kdf.onestep</package>
                 <package>org.bouncycastle.jcajce.provider.kdf.pbkdf2</package>
                 <package>org.bouncycastle.jcajce.provider.kdf.scrypt</package>
                 <package>org.bouncycastle.jcajce.provider.keystore</package>
@@ -159,7 +165,6 @@
                 <package>org.bouncycastle.pqc.crypto.falcon</package>
                 <package>org.bouncycastle.pqc.crypto.haetae</package>
                 <package>org.bouncycastle.pqc.crypto.hqc</package>
-                <package>org.bouncycastle.pqc.crypto.lms</package>
                 <package>org.bouncycastle.pqc.crypto.mayo</package>
                 <package>org.bouncycastle.pqc.crypto.mqom</package>
                 <package>org.bouncycastle.pqc.crypto.newhope</package>
@@ -175,7 +180,6 @@
                 <package>org.bouncycastle.pqc.crypto.sqisign</package>
                 <package>org.bouncycastle.pqc.crypto.uov</package>
                 <package>org.bouncycastle.pqc.crypto.util</package>
-                <package>org.bouncycastle.pqc.crypto.xmss</package>
                 <package>org.bouncycastle.pqc.crypto.xwing</package>
                 <package>org.bouncycastle.pqc.jcajce.interfaces</package>
                 <package>org.bouncycastle.pqc.jcajce.provider</package>
