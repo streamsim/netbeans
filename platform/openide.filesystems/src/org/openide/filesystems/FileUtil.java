@@ -1819,24 +1819,84 @@ public final class FileUtil extends Object {
         return retVal;
     }
 
+    /**
+     * Normalizes a file on Windows without {@link File#getCanonicalFile()}.
+     * Like the canonical form, the result is absolute, has no {@code .} or
+     * {@code ..} segments and no trailing dots or spaces in its segments
+     * (Windows ignores them), uses an upper case drive letter, and spells
+     * the existing part of the path in the case stored on disk. Unlike
+     * {@link #normalizeFileOnWindows(File)}, links are not resolved.
+     */
     private static File normalizeFileOnWindowsNew(File file) {
         if (file.getClass().getName().startsWith("sun.awt.shell")) { // NOI18N
             return file;
         }
 
+        Path path;
         try {
-            String path = file.toPath().toAbsolutePath().normalize().toString();
-            if (path.length() >= 3) {
-                char letter = path.charAt(0);
-                if (Character.isAlphabetic(letter) && path.charAt(1) == ':' && path.charAt(2) == '\\') {
-                    path = Character.toUpperCase(letter) + path.substring(1);
-                }
-            }
-            return new File(path);
-
-        } catch (IllegalArgumentException iae) {
-            return file.getAbsoluteFile();
+            path = file.toPath().toAbsolutePath().normalize();
+        } catch (InvalidPathException | java.io.IOError ex) {
+            // e.g. bare UNC prefixes like \\ or \\server
+            return normalizeFileOnWindows(file);
         }
+        path = toRealCase(stripTrailingDotsAndSpaces(path));
+
+        String normalized = path.toString();
+        if (normalized.length() >= 2 && normalized.charAt(1) == ':' && Character.isLowerCase(normalized.charAt(0))) {
+            normalized = Character.toUpperCase(normalized.charAt(0)) + normalized.substring(1);
+        }
+        return mapVistaUserFolders(new File(normalized));
+    }
+
+    /**
+     * Removes trailing dots and spaces from each segment of an absolute and
+     * normalized path, as the Windows file APIs do.
+     */
+    private static Path stripTrailingDotsAndSpaces(Path path) {
+        Path result = path.getRoot();
+        boolean changed = false;
+        for (Path name : path) {
+            String segment = name.toString();
+            int end = segment.length();
+            while (end > 0 && (segment.charAt(end - 1) == '.' || segment.charAt(end - 1) == ' ')) {
+                end--;
+            }
+            if (end == 0) {
+                // a segment made only of dots or spaces is kept as is
+                end = segment.length();
+            }
+            changed |= end != segment.length();
+            String stripped = segment.substring(0, end);
+            result = (result == null) ? path.getFileSystem().getPath(stripped) : result.resolve(stripped);
+        }
+        return changed && result != null ? result : path;
+    }
+
+    /**
+     * Returns the path spelled in the case stored on disk, without
+     * resolving links. Only the existing ancestors are case-corrected; the
+     * non-existing remainder is kept as is.
+     */
+    private static Path toRealCase(Path path) {
+        Path existing = path;
+        Path missing = null;
+        while (existing != null) {
+            try {
+                Path real = existing.toRealPath(java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                return (missing == null) ? real : real.resolve(missing);
+            } catch (java.nio.file.NoSuchFileException ex) {
+                Path name = existing.getFileName();
+                if (name == null) {
+                    break;
+                }
+                missing = (missing == null) ? name : name.resolve(missing);
+                existing = existing.getParent();
+            } catch (IOException | SecurityException ex) {
+                LOG.log(Level.FINE, "Cannot get the real path of " + existing, ex); // NOI18N
+                break;
+            }
+        }
+        return path;
     }
 
     private static File normalizeFileOnWindows(final File file) {
@@ -1867,22 +1927,25 @@ public final class FileUtil extends Object {
                 retVal = new File(path);
             }
         }
-        // #135547 - on Windows Vista map "Documents and Settings\<username>\My Documents" to "Users\<username>\Documents"
-        if((BaseUtilities.getOperatingSystem() & BaseUtilities.OS_WINVISTA) != 0) {
-            if(retVal == null) {
-                retVal = file.getAbsoluteFile();
-            }
-            String absolutePath = retVal.getAbsolutePath();
-            if(absolutePath.contains(":\\Documents and Settings")) {  //NOI18N
+        return mapVistaUserFolders((retVal != null) ? retVal : file.getAbsoluteFile());
+    }
+
+    /**
+     * #135547 - on Windows Vista and later map
+     * "Documents and Settings\&lt;username&gt;\My Documents" to "Users\&lt;username&gt;\Documents".
+     */
+    private static File mapVistaUserFolders(File file) {
+        if ((BaseUtilities.getOperatingSystem() & BaseUtilities.OS_WINVISTA) != 0) {
+            String absolutePath = file.getAbsolutePath();
+            if (absolutePath.contains(":\\Documents and Settings")) {  //NOI18N
                 absolutePath = absolutePath.replaceFirst("Documents and Settings", "Users");  //NOI18N
                 absolutePath = absolutePath.replaceFirst("My Documents", "Documents");  //NOI18N
                 absolutePath = absolutePath.replaceFirst("My Pictures", "Pictures");  //NOI18N
                 absolutePath = absolutePath.replaceFirst("My Music", "Music");  //NOI18N
-                retVal = new File(absolutePath);
+                return new File(absolutePath);
             }
         }
-
-        return (retVal != null) ? retVal : file.getAbsoluteFile();
+        return file;
     }
 
     private static Reference<Map<String, String>> normalizedRef = new SoftReference<Map<String, String>>(new ConcurrentHashMap<String, String>());
