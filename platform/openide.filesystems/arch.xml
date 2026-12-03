@@ -434,6 +434,18 @@ Periodic refresh can be set.
     security concern.
    </api>
   </li>
+  <li>
+   <api type="export" group="systemproperty" name="org.openide.filesystems.FileUtil.fastWindowsNormalization" category="private">
+    <p>
+     If <code>true</code>, <code>FileUtil.normalizeFile</code> on Windows normalizes
+     paths with NIO only, without accessing the disk, instead of using
+     <code>File.getCanonicalFile()</code>. This is much faster, but the result keeps
+     the case of the given path rather than the one stored on disk, and keeps
+     trailing dots and spaces of path segments. Use it only when paths are known
+     to come from the file system with their actual case. Defaults to <code>false</code>.
+    </p>
+   </api>
+  </li>
  </ul>
 </answer>
 
