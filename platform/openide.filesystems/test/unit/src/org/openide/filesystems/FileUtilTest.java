@@ -313,6 +313,35 @@ public class FileUtilTest extends NbTestCase {
         
     }
 
+    public void testNormalizeFileOnWindowsFast() throws IOException {
+        if (!BaseUtilities.isWindows()) {
+            return;
+        }
+        String base = FileUtil.normalizeFile(getWorkDir()).getPath();
+        String[] paths = {
+            "a", "a.", "a..", "a. .", "a.b", "a.b.", ".a", " a",
+            "a.\\b", "a.\\..\\b", "a\\..\\b.", ".\\a.", "a\\.\\b", "a\\..",
+            "a\\.  .\\b", "a \\b"
+        };
+        for (String p : paths) {
+            File file = new File(base + "\\" + p);
+            File fast = FileUtil.normalizeFileOnWindowsFast(file);
+            String canonical;
+            try {
+                canonical = file.getCanonicalFile().getPath();
+            } catch (IOException ex) {
+                canonical = null;
+            }
+            if (canonical != null) {
+                assertEquals("Fast normalization of " + p, canonical, fast.getPath());
+            }
+            assertEquals("Idempotency violated for " + p, fast, FileUtil.normalizeFileOnWindowsFast(fast));
+        }
+        assertEquals("C:\\dummy\\foo", FileUtil.normalizeFileOnWindowsFast(new File("c:\\dummy\\..\\dummy.\\foo..")).getPath());
+        assertEquals("\\\\computerName\\sharedFolder\\foo",
+                FileUtil.normalizeFileOnWindowsFast(new File("\\\\computerName\\sharedFolder\\dummy.\\..\\foo.")).getPath());
+    }
+
     public void testNormalizeFileIsCached() throws Exception {
         File f = new File(getWorkDir(), "text.txt");
         CharSequence log = Log.enable(FileUtil.class.getName(), Level.FINE);

@@ -22,6 +22,7 @@ package org.openide.filesystems;
 import java.io.File;
 import java.io.FileFilter;
 import java.io.FilenameFilter;
+import java.io.IOError;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -88,6 +89,14 @@ public final class FileUtil extends Object {
     private static RequestProcessor.Task refreshTask = null;
 
     private static final Logger LOG = Logger.getLogger(FileUtil.class.getName());
+
+    /**
+     * Opt-in: normalize files on Windows with NIO only, without accessing the
+     * disk. Much faster than {@link File#getCanonicalFile()}, but the result
+     * keeps the case of the given path instead of the one stored on disk.
+     */
+    private static final boolean FAST_WINDOWS_NORMALIZATION =
+            Boolean.getBoolean("org.openide.filesystems.FileUtil.fastWindowsNormalization"); // NOI18N
 
     /** transient attributes which should not be copied
     * of type Set<String>
@@ -1760,7 +1769,7 @@ public final class FileUtil extends Object {
 
         long now = System.currentTimeMillis();
         if ((BaseUtilities.isWindows() || (BaseUtilities.getOperatingSystem() == BaseUtilities.OS_OS2))) {
-            retFile = normalizeFileOnWindows(file);
+            retFile = FAST_WINDOWS_NORMALIZATION ? normalizeFileOnWindowsFast(file) : normalizeFileOnWindows(file);
         } else if (BaseUtilities.isMac()) {
             retFile = normalizeFileOnMac(file);
         } else {
@@ -1859,6 +1868,78 @@ public final class FileUtil extends Object {
         }
 
         return retVal;
+    }
+
+    /**
+     * Normalizes a file on Windows with NIO only, without accessing the disk.
+     * Used when {@link #FAST_WINDOWS_NORMALIZATION} is enabled. Like
+     * {@link File#getCanonicalFile()}, it removes {@code .} and {@code ..}
+     * segments and the trailing dots of each segment, which Windows ignores.
+     * Paths NIO cannot parse (bare UNC prefixes, segments with trailing
+     * spaces) and segments made only of dots and spaces, such as {@code ...},
+     * are normalized with {@link #normalizeFileOnWindows(File)}.
+     */
+    static File normalizeFileOnWindowsFast(File file) {
+        if (file.getClass().getName().startsWith("sun.awt.shell")) { // NOI18N
+            return file;
+        }
+
+        String path;
+        try {
+            path = file.toPath().toAbsolutePath().normalize().toString();
+        } catch (IllegalArgumentException | IOError ex) {
+            // e.g. InvalidPathException for bare UNC prefixes like \\ or \\server
+            return normalizeFileOnWindows(file);
+        }
+        path = stripTrailingDots(path);
+        if (path == null) {
+            return normalizeFileOnWindows(file);
+        }
+        if (path.length() >= 3) {
+            char letter = path.charAt(0);
+            if (Character.isAlphabetic(letter) && path.charAt(1) == ':' && path.charAt(2) == '\\') {
+                path = Character.toUpperCase(letter) + path.substring(1);
+            }
+        }
+        return new File(path);
+    }
+
+    /**
+     * Removes the trailing dots and spaces of each segment of an absolute and
+     * normalized Windows path, as the Windows file APIs do.
+     *
+     * @return the stripped path, or {@code null} if a segment is made only
+     * of dots and spaces
+     */
+    private static String stripTrailingDots(String path) {
+        StringBuilder sb = null;
+        int segmentStart = 0;
+        for (int i = 0; i <= path.length(); i++) {
+            if (i < path.length() && path.charAt(i) != '\\') {
+                continue;
+            }
+            int end = i;
+            while (end > segmentStart && (path.charAt(end - 1) == '.' || path.charAt(end - 1) == ' ')) {
+                end--;
+            }
+            if (end != i) {
+                if (end == segmentStart) {
+                    return null;
+                }
+                if (sb == null) {
+                    sb = new StringBuilder(path.length());
+                    sb.append(path, 0, segmentStart);
+                }
+            }
+            if (sb != null) {
+                sb.append(path, segmentStart, end);
+                if (i < path.length()) {
+                    sb.append('\\');
+                }
+            }
+            segmentStart = i + 1;
+        }
+        return (sb != null) ? sb.toString() : path;
     }
 
     private static File normalizeFileOnWindows(final File file) {
