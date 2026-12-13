@@ -158,5 +158,12 @@ public abstract class Constants {
      *  @see java.awt.Window#isAutoRequestFocus() */
     public static final boolean AUTO_FOCUS = System.getProperty("netbeans.winsys.auto_focus") == null || Boolean.getBoolean("netbeans.winsys.auto_focus"); // NOI18N
 
+    /** Controls whether a slid-in window is hosted in a heavyweight AWT container,
+     *  so it is not painted over by heavyweight components (e.g. an AWT Canvas or
+     *  an embedded native browser) in the editor area.
+     *  Values: "auto" (default, only when a heavyweight component is showing),
+     *  "true" (always), "false" (never). */
+    public static final String SLIDE_HEAVYWEIGHT = System.getProperty("netbeans.winsys.slide.heavyweight", "auto"); // NOI18N
+
     private Constants() {}
 }
