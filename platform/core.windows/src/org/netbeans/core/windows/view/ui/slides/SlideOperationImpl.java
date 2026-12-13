@@ -55,6 +55,8 @@ class SlideOperationImpl implements SlideOperation, ChangeListener {
     private final boolean requestsActivation;
     /** Desktop side where slide operation happens */
     private final String side;
+    /** true when slid-in component is hosted in a heavyweight container */
+    private boolean useHeavyweightHost;
     /** Bounds from where should effect start */    
     protected Rectangle startBounds;
     /** Bounds into which should effect finish */
@@ -80,6 +82,16 @@ class SlideOperationImpl implements SlideOperation, ChangeListener {
     }
 
     public void run(JLayeredPane pane, Integer layer) {
+        if (type == SLIDE_IN) {
+            useHeavyweightHost = HeavyweightSlideHost.shouldUse();
+        }
+        boolean hosted = useHeavyweightHost
+                || HeavyweightSlideHost.hostOf(component) != component;
+        if (hosted) {
+            // lightweight effects would be painted under the heavyweight host
+            performOperation(pane, layer);
+            return;
+        }
         if (effect != null && effect.shouldOperationWait()) {
             // OK, effect is asynchronous and we should wait for effect finish,
             // so register and wait for stateChanged notification
@@ -106,18 +118,36 @@ class SlideOperationImpl implements SlideOperation, ChangeListener {
         // XXX - TBD
         switch (type) {
             case SLIDE_IN:
-                component.setBounds(finishBounds);
-                pane.add(component, layer);
+                if (useHeavyweightHost) {
+                    Component host = HeavyweightSlideHost.wrap(component);
+                    host.setBounds(finishBounds);
+                    pane.add(host, layer);
+                    host.validate();
+                } else {
+                    Component oldHost = HeavyweightSlideHost.hostOf(component);
+                    if (oldHost != component && oldHost.getParent() != null) {
+                        oldHost.getParent().remove(oldHost);
+                    }
+                    HeavyweightSlideHost.unwrap(component);
+                    component.setBounds(finishBounds);
+                    pane.add(component, layer);
+                }
                 if( isHeavyWeightShowing() ) {
                     repaintLayeredPane();
                 }
                 break;
             case SLIDE_OUT:
-                pane.remove(component);
+                Component outHost = HeavyweightSlideHost.hostOf(component);
+                pane.remove(outHost);
+                HeavyweightSlideHost.unwrap(component);
                 break;
             case SLIDE_RESIZE:
-                component.setBounds(finishBounds);
+                Component resizeHost = HeavyweightSlideHost.hostOf(component);
+                resizeHost.setBounds(finishBounds);
                 ((JComponent)component).revalidate();
+                if (resizeHost != component) {
+                    resizeHost.validate();
+                }
                 if( isHeavyWeightShowing() ) {
                     repaintLayeredPane();
                 }
