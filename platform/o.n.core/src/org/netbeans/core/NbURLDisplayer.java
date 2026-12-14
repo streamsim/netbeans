@@ -113,20 +113,32 @@ public final class NbURLDisplayer extends URLDisplayer {
         private HtmlBrowserComponent brComp;
         private HtmlBrowserComponent externalBrowser;
         private PreferenceChangeListener idePCL;
-        private static Lookup.Result factoryResult;
+        private final Lookup.Result<Factory> factoryResult;
 
-        static {
+        public NbBrowser() {
             factoryResult = Lookup.getDefault().lookupResult(Factory.class);
             factoryResult.allItems();
             factoryResult.addLookupListener(new LookupListener() {
+                @Override
                 public void resultChanged(LookupEvent ev) {
-                    ((NbURLDisplayer) URLDisplayer.getDefault()).htmlViewer = null;
+                    reset();
                 }
             });
+            setListener();
         }
 
-        public NbBrowser() {
-            setListener();
+        /**
+         * Drops the cached browser components, so that the next URL is shown
+         * in the currently configured browser.
+         */
+        private void reset() {
+            SwingUtilities.invokeLater(new Runnable() {
+                @Override
+                public void run() {
+                    brComp = null;
+                    externalBrowser = null;
+                }
+            });
         }
 
         /** Show URL in browser
@@ -174,7 +186,7 @@ public final class NbURLDisplayer extends URLDisplayer {
         }
 
         /**
-         *  Sets listener that invalidates this as main IDE's browser if user changes the settings
+         *  Sets listener that resets the cached browsers if user changes the settings
          */
         private void setListener() {
             if (idePCL != null) {
@@ -185,13 +197,7 @@ public final class NbURLDisplayer extends URLDisplayer {
                 idePCL = new PreferenceChangeListener() {
                     public void preferenceChange(PreferenceChangeEvent evt) {
                         if (IDESettings.PROP_WWWBROWSER.equals(evt.getKey())) {
-                            ((NbURLDisplayer) URLDisplayer.getDefault()).htmlViewer = null;
-                            if (idePCL != null) {
-                                IDESettings.getPreferences().removePreferenceChangeListener(idePCL);
-                                idePCL = null;
-                                brComp = null;
-                                externalBrowser = null;
-                            }
+                            reset();
                         }
                     }
                 };
