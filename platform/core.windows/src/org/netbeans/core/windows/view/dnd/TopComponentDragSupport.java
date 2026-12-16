@@ -46,6 +46,7 @@ import java.util.logging.Logger;
 import javax.swing.*;
 import org.netbeans.core.windows.*;
 import org.netbeans.core.windows.options.WinSysPrefs;
+import org.netbeans.core.windows.view.ui.slides.ResizeGestureRecognizer;
 import org.openide.util.*;
 import org.openide.windows.TopComponent;
 
@@ -178,6 +179,12 @@ implements AWTEventListener, DragSourceListener, DragSourceMotionListener {
         }
 
         // #40736: only left mouse button drag should start DnD
+        if((me.getID() == MouseEvent.MOUSE_PRESSED) && ResizeGestureRecognizer.isGestureActive()) {
+            // the press starts resizing of a slid-in window, not a window drag
+            startingPoint = null;
+            startingComponent = null;
+            return;
+        }
         if((me.getID() == MouseEvent.MOUSE_PRESSED) && SwingUtilities.isLeftMouseButton(me)) {
                 startingPoint = me.getPoint();
             startingComponent = me.getComponent();

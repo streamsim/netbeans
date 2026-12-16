@@ -39,6 +39,7 @@ import javax.swing.UIManager;
 import org.netbeans.core.windows.Constants;
 import org.netbeans.core.windows.view.SlidingView;
 import org.netbeans.core.windows.view.ViewElement;
+import org.netbeans.core.windows.view.ui.slides.HeavyweightSlideHost;
 import org.netbeans.core.windows.view.ui.slides.SlideOperation;
 import org.netbeans.core.windows.view.ui.slides.SlideOperationFactory;
 import org.netbeans.swing.tabcontrol.TabbedContainer;
@@ -241,7 +242,7 @@ public final class DesktopImpl {
                 }
             }
             // currently slided component not found in view data, so remove
-            layeredPane.remove(curSlideComp);
+            layeredPane.remove(HeavyweightSlideHost.hostOf(curSlideComp));
         }
     }
     
@@ -254,7 +255,7 @@ public final class DesktopImpl {
     }
     
     public void performSlideOut(SlideOperation operation, Rectangle editorBounds) {
-        Rectangle slideOutBounds = operation.getComponent().getBounds();
+        Rectangle slideOutBounds = HeavyweightSlideHost.hostOf(operation.getComponent()).getBounds();
         operation.setStartBounds(slideOutBounds);
         operation.setFinishBounds(computeThinBounds(operation, slideOutBounds));
 
@@ -533,7 +534,7 @@ public final class DesktopImpl {
                 SlidingView curView = findView(side);
                 // #43865, #49320 - sliding wiew or viewcomponent could be removed by closing
                 if (curView != null && viewComponent != null) {
-                    Component slidedComp = curSlideIn.getComponent();
+                    Component slidedComp = HeavyweightSlideHost.hostOf(curSlideIn.getComponent());
                     TopComponent tc = curView.getSelectedTopComponent();
                     boolean keepPreferredSizeWhenSlidedIn = null != tc 
                             && Boolean.TRUE.equals( tc.getClientProperty( Constants.KEEP_PREFERRED_SIZE_WHEN_SLIDED_IN ) );

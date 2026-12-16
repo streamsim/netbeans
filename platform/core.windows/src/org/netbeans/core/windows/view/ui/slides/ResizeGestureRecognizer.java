@@ -65,6 +65,8 @@ public class ResizeGestureRecognizer implements AWTEventListener {
     private static final int STATE_NOOP = 0;
     private static final int STATE_START = 1;
     private static final int STATE_DRAGGING = 2;
+    /** Recognizer whose resize gesture was armed last, see {@link #isGestureActive()} */
+    private static ResizeGestureRecognizer armed;
     
     /** Creates a new instance of ResizeGestureRecognizer */
     public ResizeGestureRecognizer(CommandManager mgr) {
@@ -173,6 +175,7 @@ public class ResizeGestureRecognizer implements AWTEventListener {
                 // make glasspane visible
                 if (state == STATE_NOOP) {
                     state = STATE_START;
+                    armed = this;
                     JRootPane pane = SwingUtilities.getRootPane(comp);
                     oldGlass = pane.getGlassPane();
                     glass.setCursor(side);
@@ -219,6 +222,18 @@ public class ResizeGestureRecognizer implements AWTEventListener {
     
     public boolean isDragging() {
         return state == STATE_DRAGGING;
+    }
+
+    /**
+     * @return true when the mouse is in the resize area of a slid-in window
+     * or the window is being resized. Other mouse gestures (e.g. window drag
+     * and drop) must not start then: when the slid-in window is hosted in a
+     * heavyweight container, the mouse events go to the window itself, not
+     * to the resize glass pane.
+     */
+    public static boolean isGestureActive() {
+        ResizeGestureRecognizer r = armed;
+        return r != null && r.state != STATE_NOOP;
     }
     
     private void resetState() {

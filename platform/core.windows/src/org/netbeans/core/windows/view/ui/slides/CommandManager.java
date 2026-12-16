@@ -73,7 +73,7 @@ final class CommandManager implements ActionListener {
             return;
         }
         SlideOperation op = SlideOperationFactory.createSlideResize(getSlidingTabbed().getComponent(), curSlideOrientation);
-        Rectangle finish = getSlidingTabbed().getComponent().getBounds(null);
+        Rectangle finish = HeavyweightSlideHost.hostOf(getSlidingTabbed().getComponent()).getBounds(null);
         String side = orientation2Side(curSlideOrientation);
         if (Constants.BOTTOM.equals(side)) {
             finish.height = finish.height - delta;
