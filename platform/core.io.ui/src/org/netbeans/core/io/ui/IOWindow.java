@@ -27,7 +27,6 @@ import java.awt.Graphics;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
@@ -437,34 +436,12 @@ public final class IOWindow implements IOContainer.Provider {
         }
 
         @Override
-        public void processFocusEvent(FocusEvent fe) {
-            super.processFocusEvent(fe);
-            if (Boolean.TRUE.equals(getClientProperty("isSliding"))) { //NOI18N
-                repaint(200);
-            }
-        }
-
-        @Override
         public void paintComponent(Graphics g) {
             if (AQUA) {
                 g.setColor(getBackground());
                 g.fillRect(0, 0, getWidth(), getHeight());
             }
             super.paintComponent(g);
-            if (hasFocus()) {
-                Insets ins = getInsets();
-                Color col = UIManager.getColor("controlShadow"); //NOI18N
-                //Draw *some* focus indication
-                if (col == null) {
-                    col = java.awt.Color.GRAY;
-                }
-                g.setColor(col);
-                g.drawRect(
-                        ins.left + 2,
-                        ins.top + 2,
-                        getWidth() - (ins.left + ins.right + 4),
-                        getHeight() - (ins.top + ins.bottom + 4));
-            }
         }
 
         void updateWindowName(String name) {
