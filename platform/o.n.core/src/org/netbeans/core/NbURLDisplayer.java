@@ -48,6 +48,7 @@ public final class NbURLDisplayer extends URLDisplayer {
 
     private static final RequestProcessor RP = new RequestProcessor( "URLDisplayer" ); //NOI18N
 
+    /** @see #getHtmlViewer(boolean) getter */
     private NbBrowser htmlViewer;
 
     @Override
@@ -60,10 +61,7 @@ public final class NbURLDisplayer extends URLDisplayer {
                 SwingUtilities.invokeLater( new Runnable() {
                     @Override
                     public void run() {
-                        if (htmlViewer == null) {
-                            htmlViewer = new NbBrowser();
-                        }
-                        htmlViewer.showUrl(u);
+                        getHtmlViewer(true).showUrl(u);
                     }
                 });
             }
@@ -80,10 +78,7 @@ public final class NbURLDisplayer extends URLDisplayer {
                 SwingUtilities.invokeLater( new Runnable() {
                     @Override
                     public void run() {
-                        if (htmlViewer == null) {
-                            htmlViewer = new NbBrowser();
-                        }
-                        htmlViewer.showUrlExternal(u);
+                        getHtmlViewer(true).showUrlExternal(u);
                     }
                 });
             }
@@ -92,8 +87,9 @@ public final class NbURLDisplayer extends URLDisplayer {
 
     //#220880 - ask for browser Lookup outside the EDT
     private void warmBrowserUp( boolean externalBrowser ) {
-        if( externalBrowser && (null == htmlViewer || null == htmlViewer.externalBrowser)
-                || !externalBrowser && (null == htmlViewer || null == htmlViewer.brComp) ) {
+        NbBrowser viewer = getHtmlViewer(false);
+        if( externalBrowser && (null == viewer || null == viewer.externalBrowser)
+                || !externalBrowser && (null == viewer || null == viewer.brComp) ) {
 
             Factory browserFactory = externalBrowser ? IDESettings.getExternalWWWBrowser() : IDESettings.getWWWBrowser();
             if( null != browserFactory ) {
@@ -105,6 +101,23 @@ public final class NbURLDisplayer extends URLDisplayer {
         }
     }
 
+
+    /**
+     * @param forceCreation can we return {@code null} or not?
+     * @return the htmlViewer
+     */
+    private NbBrowser getHtmlViewer(boolean forceCreation) {
+        NbBrowser valid = htmlViewer;
+        if (valid != null && !valid.valid) {
+            valid = null;
+        }
+        if (forceCreation && valid == null) {
+            valid = new NbBrowser();
+            htmlViewer = valid;
+        }
+        return valid;
+    }
+
     /**
      * Able to reuse HtmlBrowserComponent.
      */
@@ -113,32 +126,21 @@ public final class NbURLDisplayer extends URLDisplayer {
         private HtmlBrowserComponent brComp;
         private HtmlBrowserComponent externalBrowser;
         private PreferenceChangeListener idePCL;
-        private final Lookup.Result<Factory> factoryResult;
+        private final Lookup.Result factoryResult;
+        private volatile boolean valid = true;
 
-        public NbBrowser() {
+        {
             factoryResult = Lookup.getDefault().lookupResult(Factory.class);
             factoryResult.allItems();
             factoryResult.addLookupListener(new LookupListener() {
-                @Override
                 public void resultChanged(LookupEvent ev) {
-                    reset();
+                    valid = false;
                 }
             });
-            setListener();
         }
 
-        /**
-         * Drops the cached browser components, so that the next URL is shown
-         * in the currently configured browser.
-         */
-        private void reset() {
-            SwingUtilities.invokeLater(new Runnable() {
-                @Override
-                public void run() {
-                    brComp = null;
-                    externalBrowser = null;
-                }
-            });
+        public NbBrowser() {
+            setListener();
         }
 
         /** Show URL in browser
@@ -186,7 +188,7 @@ public final class NbURLDisplayer extends URLDisplayer {
         }
 
         /**
-         *  Sets listener that resets the cached browsers if user changes the settings
+         *  Sets listener that invalidates this as main IDE's browser if user changes the settings
          */
         private void setListener() {
             if (idePCL != null) {
@@ -197,7 +199,13 @@ public final class NbURLDisplayer extends URLDisplayer {
                 idePCL = new PreferenceChangeListener() {
                     public void preferenceChange(PreferenceChangeEvent evt) {
                         if (IDESettings.PROP_WWWBROWSER.equals(evt.getKey())) {
-                            reset();
+                            valid = false;
+                            if (idePCL != null) {
+                                IDESettings.getPreferences().removePreferenceChangeListener(idePCL);
+                                idePCL = null;
+                                brComp = null;
+                                externalBrowser = null;
+                            }
                         }
                     }
                 };
